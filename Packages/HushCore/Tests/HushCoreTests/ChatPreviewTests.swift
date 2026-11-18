@@ -85,3 +85,28 @@ struct ChatPreviewTests {
         #expect(text.count <= 24 + ": are you coming?".count, "got '\(text)'")
     }
 }
+
+/// The online dot and "last seen" are about other people.
+@MainActor
+@Suite(.serialized)
+struct SavedMessagesPresenceTests {
+    @Test func savedMessagesNeverShowsYouOnline() async {
+        let store = ChatStore(files: FileStore())
+        let file = FileManager.default.temporaryDirectory.appending(path: "hush-test-\(UUID().uuidString)/visibility.json")
+        store.attach(client: Fixtures.session.client, myUserId: Fixtures.me, settingsFile: file)
+        let online = UserStatus.userStatusOnline(.init(expires: Int(Date.now.timeIntervalSince1970) + 300))
+        // Your status, before and after your chat with yourself arrives.
+        store.handle(.updateUser(.init(user: Fixtures.user(Fixtures.me, "Me", status: online))))
+        store.handle(.updateNewChat(.init(chat: Fixtures.chat(Fixtures.me, "Me", positions: [Fixtures.position(1)]))))
+        store.handle(.updateUserStatus(.init(status: online, userId: Fixtures.me)))
+        store.handle(.updateUser(.init(user: Fixtures.user(Fixtures.me, "Me", status: online))))
+        #expect(store.item(Fixtures.me)?.kind == .savedMessages)
+        #expect(store.item(Fixtures.me)?.presence == nil)
+
+        // Someone else's chat still shows theirs.
+        store.handle(.updateUser(.init(user: Fixtures.user(70, "Max"))))
+        store.handle(.updateNewChat(.init(chat: Fixtures.chat(70, "Max", positions: [Fixtures.position(2)]))))
+        store.handle(.updateUserStatus(.init(status: online, userId: 70)))
+        #expect(store.item(70)?.presence?.isOnline() == true)
+    }
+}

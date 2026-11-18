@@ -424,7 +424,9 @@ public final class ChatStore {
         case .updateNewChat(let update):
             let item = ChatItem(update.chat)
             items[item.id] = item
-            if case .chatTypePrivate(let chat) = update.chat.type { item.presence = users[chat.userId]?.presence }
+            if case .chatTypePrivate(let chat) = update.chat.type, chat.userId != myUserId {
+                item.presence = users[chat.userId]?.presence
+            }
             if let photo = update.chat.photo { files.apply(photo.small) }
             item.kind = kind(of: item)
             refreshPreview(of: item)
@@ -536,9 +538,10 @@ public final class ChatStore {
         }
     }
 
-    /// A one-on-one chat's id is the person's user id.
+    /// A one-on-one chat's id is the person's user id. Your own status stays off Saved Messages,
+    /// your chat with yourself: it would show you online there.
     private func setPresence(_ presence: Presence, forUser userId: Int64) {
-        guard let item = items[userId], item.presence != presence else { return }
+        guard userId != myUserId, let item = items[userId], item.presence != presence else { return }
         item.presence = presence
     }
 

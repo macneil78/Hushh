@@ -34,7 +34,7 @@ public final class ChatItem: Identifiable {
     public internal(set) var unreadMentionCount: Int
     public internal(set) var isMarkedAsUnread: Bool
     public internal(set) var isMuted = false
-    /// For one-on-one chats: online, or when last seen.
+    /// For one-on-one chats: online, or when last seen. Never for Saved Messages.
     public internal(set) var presence: Presence?
     var positions: [ChatPosition]
 
