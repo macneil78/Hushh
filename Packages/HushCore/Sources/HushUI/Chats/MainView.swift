@@ -127,10 +127,12 @@ struct ConversationPane: View {
         ) {
             window.selectedChatId = nil
         }
-        // Under chat info it's covered: VoiceOver mustn't land on what you can't see.
-        .accessibilityHidden(window.showsChatDetails)
         // Chat info and shared media take the conversation's place, which stays underneath,
-        // scrolled where you left it.
+        // scrolled where you left it. It's hidden there, not just covered: the toolbar shows
+        // what scrolls under it, which would be the messages, blurred. Nor may VoiceOver land
+        // on it.
+        .opacity(window.showsChatDetails ? 0 : 1)
+        .accessibilityHidden(window.showsChatDetails)
         .overlay {
             if window.showsChatDetails {
                 ChatDetailsView(conversation: conversation, chat: chat, files: model.files, chats: model.chats) {
